@@ -48,7 +48,13 @@ class DependencyComparatorTest {
         val input = listOf(
             "implementation(libs.aaa)",
             "implementation(libs.ccc) {\n    exclude(libs.mmm)\n}",
-            "if(condition) {\n    api(libs.vvv)\n} else {\n    api(libs.bbb)\n}",
+            """
+            if(condition) {
+                api(libs.vvv)
+            } else {
+                api(libs.bbb)
+            }
+            """.trimIndent(),
             "api(uuu)",
         )
         val actual = input.shuffled().sortedWith(comparator).joinToString("\n")
