@@ -19,6 +19,45 @@ Choose your plugin and refer to the corresponding `README.md` for more info abou
 | studio.lunabee.plugins.dokka                          | [README.md](plugins/lb-dokka/README.md)                           |
 | studio.lunabee.plugins.resources                      | [README.md](plugins/lb-resources/README.md)                       |
 
+## Repositories
+
+All plugins are published on Maven Central. Maven Central receives batched releases, so the latest version of a plugin
+can first be available on the Lunabee Artifactory only. Add the repository to `pluginManagement` to resolve the plugins,
+and to `dependencyResolutionManagement` to resolve `lb-detekt-rules` (added to `detektPlugins` by
+`studio.lunabee.plugin.detekt`):
+
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        maven("https://artifactory.lunabee.studio/artifactory/lunabee-gradle-plugin/") {
+            mavenContent {
+                includeGroupAndSubgroups("studio.lunabee")
+                releasesOnly()
+            }
+        }
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+        maven("https://artifactory.lunabee.studio/artifactory/lunabee-gradle-plugin/") {
+            mavenContent {
+                includeGroupAndSubgroups("studio.lunabee")
+                releasesOnly()
+            }
+        }
+    }
+}
+```
+
+The repository requires a Lunabee Artifactory account: add a `credentials { }` block to both declarations.
+
+Only authorized developers with access to Sonatype or to the Lunabee Artifactory can publish the plugins.
+
 ## Local deployment
 
 ```bash

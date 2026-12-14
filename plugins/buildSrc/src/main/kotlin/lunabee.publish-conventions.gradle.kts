@@ -107,8 +107,28 @@ publishing {
 
     repositories {
         maven {
+            name = "staging"
             url = uri(stagingDir)
         }
+        maven {
+            name = "artifactory"
+            credentials {
+                username = providers.environmentVariable("ARTIFACTORY_USER")
+                    .orElse(providers.gradleProperty("artifactoryUsername"))
+                    .orNull
+                password = providers.environmentVariable("ARTIFACTORY_API_KEY")
+                    .orElse(providers.gradleProperty("artifactoryPassword"))
+                    .orNull
+            }
+        }
+    }
+}
+
+// version is set in project, so use after evaluate
+afterEvaluate {
+    publishing.repositories.named<MavenArtifactRepository>("artifactory") {
+        val repoKey = if (project.version.toString().endsWith("-SNAPSHOT")) "libs-snapshot-local" else "lunabee-gradle-plugin"
+        url = uri("https://artifactory.lunabee.studio/artifactory/$repoKey")
     }
 }
 
