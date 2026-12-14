@@ -22,9 +22,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Two distinct Gradle builds live side-by-side, with the root build consuming the inner one via `includeBuild`:
 
-- **`plugins/`** — the actual Gradle plugin sources published to Maven Central. Standalone Gradle build (`plugins/settings.gradle.kts`) with one subproject per plugin (`lb-android-application`, `lb-android-library`, `lb-android-flavors`, `lb-multiplatform-library`, `lb-multiplatform-android-library`, `lb-cache`, `lb-detekt`, `lb-dokka`, `lb-resources`, plus a `docs` aggregator). `lb-detekt-rules` is not a plugin: it is the plain JVM library of Lunabee custom detekt rules that `lb-detekt` adds to `detektPlugins`.
+- **`plugins/`** — the actual Gradle plugin sources published to the Lunabee Artifactory (every version) and Maven Central (batched). Standalone Gradle build (`plugins/settings.gradle.kts`) with one subproject per plugin (`lb-android-application`, `lb-android-library`, `lb-android-flavors`, `lb-multiplatform-library`, `lb-multiplatform-android-library`, `lb-cache`, `lb-detekt`, `lb-dokka`, `lb-resources`, plus a `docs` aggregator). `lb-detekt-rules` is not a plugin: it is the plain JVM library of Lunabee custom detekt rules that `lb-detekt` adds to `detektPlugins`.
 - **`demo/`** — sample Android/KMP apps wired into the root `settings.gradle.kts` that consume the plugins. The root build is the demo build; running `./gradlew` from the repo root targets these apps.
-- **`plugins/buildSrc/`** — convention plugins. `lunabee.publish-conventions` centralizes JReleaser + Maven Central publishing, signing, and POM metadata. `lunabee.plugin-conventions` applies it plus Gradle Plugin Portal publishing and is applied by every plugin module; `lb-detekt-rules` applies `lunabee.publish-conventions` directly. Each plugin module only declares its `gradlePlugin { plugins { create(...) } }` block, its `description`, and its `group` — version lives there too (not in `libs.versions.toml`).
+- **`plugins/buildSrc/`** — convention plugins. `lunabee.publish-conventions` centralizes the `staging` (JReleaser + Maven Central) and `artifactory` publishing repositories, signing, and POM metadata. `lunabee.plugin-conventions` applies it plus Gradle Plugin Portal publishing and is applied by every plugin module; `lb-detekt-rules` applies `lunabee.publish-conventions` directly. Each plugin module only declares its `gradlePlugin { plugins { create(...) } }` block, its `description`, and its `group` — version lives there too (not in `libs.versions.toml`).
 - **`gradle/libs.versions.toml`** — shared version catalog. Imported by both builds (the inner `plugins/settings.gradle.kts` reads it via `from(files("../gradle/libs.versions.toml"))`). Plugin versions listed in `[versions]` describe what the *demo* consumes, not what the plugin publishes.
 
 ## Common commands
@@ -72,9 +72,18 @@ Update the Gradle wrapper (both builds):
 cd plugins && ./gradlew wrapper --gradle-version latest
 ```
 
-## Releasing to Maven Central
+## Releasing
 
-`buildSrc` configures JReleaser. The flow is: each plugin module publishes to a per-module `build/staging-deploy` Maven repo, then JReleaser uploads that staging dir to Sonatype Central. Required Gradle properties: `mavenCentralUsername`, `mavenCentralPassword`, `signingKey`, `signingPassword`. Signing is skipped automatically for `publishToMavenLocal`.
+Hybrid flow, because Maven Central monthly publishing limits (https://central.sonatype.org/publish/maven-central-publishing-limits/) refuse some releases: every version goes to the Lunabee Artifactory on each push to master, Maven Central only gets a monthly batch of the current versions. Intermediate versions can be Artifactory-only.
+
+`lunabee.publish-conventions` declares two publishing repositories, so plain `publish` hits both; CI calls one explicitly:
+
+- `artifactory` — `https://artifactory.lunabee.studio/artifactory/lunabee-gradle-plugin` (`libs-snapshot-local` for `-SNAPSHOT` versions). URL set in `afterEvaluate` because modules set `version` after the convention plugin is applied. Credentials: env `ARTIFACTORY_USER` / `ARTIFACTORY_API_KEY` (TeamCity root params), else Gradle properties `artifactoryUsername` / `artifactoryPassword`. Task: `publishAllPublicationsToArtifactoryRepository`.
+- `staging` — per-module `build/staging-deploy` Maven repo; JReleaser then uploads it to Sonatype Central. Task: `publishAllPublicationsToStagingRepository`, then `jreleaserFullRelease`. Required Gradle properties: `mavenCentralUsername`, `mavenCentralPassword`.
+
+Both repositories receive the plugin artifact and its plugin marker publication. Signing (`signingKey`, `signingPassword`) is skipped automatically for `publishToMavenLocal`.
+
+CI: TeamCity build type `Kotlin_Plugin_LBGradlePlugins_MavenCentralPublisC` (repo `LunabeeStudio/TeamCity_Config`) runs `jreleaser_publish.py` (repo `LunabeeStudio/CI_Android`) with `--target=artifactory` on each master push, then tags and creates GitHub releases. Its `MAVEN_CENTRAL_MONTHLY` schedule trigger (1st of month, 09:00 Europe/Paris) runs `--target=central`. Manual Central batch: run the build with `PUBLISH_TARGET=central`, `PUBLISH_TASK=publishAllPublicationsToStagingRepository`, `BASE_MAVEN_URL=https://repo1.maven.org/maven2`, `GITHUB_RELEASE=false`.
 
 ## Versioning conventions
 
