@@ -19,10 +19,10 @@ lbResources = { id = "studio.lunabee.plugin.resources", version.ref = "lbResourc
 [versions]
 
 agp = "9.5.3"
-androidxActivityCompose = "1.13.0"
+androidxActivityCompose = "1.13.1"
 androidxAppcompat = "1.8.0"
 androidxComposeBom = "2026.12.00"
-detekt = "2.0.0-alpha.7"
+detekt = "2.0.0-alpha.8"
 dokka = "2.3.1"
 gradlePublish = "2.2.1"
 jreleaser = "1.27.0"
