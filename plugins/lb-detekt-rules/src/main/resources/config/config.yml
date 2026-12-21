@@ -2,7 +2,7 @@ lunabee:
   active: true
   DispatcherSwitchOutsideDataLayer:
     active: true
-    forbiddenClassSuffixes:
+    forbiddenClassNameParts:
       - 'Presenter'
       - 'Reducer'
       - 'UseCase'
