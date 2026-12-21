@@ -183,5 +183,5 @@ class LBDetektPlugin : Plugin<Project> {
     }
 }
 
-private const val LBDetektRulesVersion = "1.0.0-beta02"
+private const val LBDetektRulesVersion = "1.0.0-beta03"
 private const val SkipDependencySortingProperty = "studio.lunabee.detekt.skipDependencySorting"
